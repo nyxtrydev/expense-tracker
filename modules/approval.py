@@ -53,6 +53,7 @@ def approval_ui(db):
                     remarks_app = st.text_input("Remarks (optional)", key=f"rem_a_{exp.id}")
                     if st.form_submit_button("Approve", type="primary"):
                         process_approval(db, exp, ExpenseStatus.APPROVED, remarks_app)
+                        st.toast(f"Expense approved successfully!", icon="✅")
                         st.rerun()
             with col2:
                 with st.form(f"reject_form_{exp.id}"):
@@ -62,6 +63,7 @@ def approval_ui(db):
                             st.error("Please provide a reason for rejection.")
                         else:
                             process_approval(db, exp, ExpenseStatus.REJECTED, remarks_rej)
+                            st.toast(f"Expense rejected successfully!", icon="❌")
                             st.rerun()
 
 def process_approval(db, expense: Expense, new_status: ExpenseStatus, remarks: str):

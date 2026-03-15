@@ -7,3 +7,4 @@ python-dotenv
 fpdf2
 supabase
 psycopg2-binary
+extra-streamlit-components

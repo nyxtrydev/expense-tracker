@@ -13,8 +13,8 @@ st.set_page_config(page_title="Expense Tracker", page_icon="💸", layout="wide"
 
 def main():
     ensure_db_initialized()
-    init_auth_state()
     db = next(get_db())
+    init_auth_state(db)
 
     if not st.session_state.authenticated:
         authenticate_ui(db)

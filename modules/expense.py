@@ -52,7 +52,8 @@ def expense_ui(db):
                     db.add(AuditLog(user_id=st.session_state.user_id, action="CREATE", entity="EXPENSE", entity_id=new_exp.id))
                     db.commit()
                     
-                    st.success("Expense submitted successfully!")
+                    st.toast("Expense submitted successfully!", icon="✅")
+                    # No rerun here as it's a tabbed interface, but toast is better
                     
     with tab2:
         st.subheader("My Expense History")

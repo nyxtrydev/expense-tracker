@@ -26,7 +26,7 @@ def budget_ui(db):
                     db.add(AuditLog(user_id=st.session_state.user_id, action="UPDATE", entity="BUDGET", entity_id=0))
                     db.commit()
                     
-                    st.success(f"Global Budget updated to ₹{global_amt}")
+                    st.toast(f"Global Budget updated to ₹{global_amt}", icon="✅")
                     st.rerun()
                     
         st.markdown("---")
@@ -57,7 +57,7 @@ def budget_ui(db):
                 db.add(AuditLog(user_id=st.session_state.user_id, action="CREATE", entity="BUDGET", entity_id=dept_map[dept_name]))
                 db.commit()
                 
-                st.success(f"Successfully allocated ₹{amount} to {dept_name}")
+                st.toast(f"Successfully allocated ₹{amount} to {dept_name}", icon="✅")
                 st.rerun()
 
     # View Budget vs Spend

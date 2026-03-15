@@ -53,7 +53,7 @@ def user_management_ui(db):
                         db.add(AuditLog(user_id=st.session_state.user_id, action="CREATE", entity="USER", entity_id=new_user.id))
                         db.commit()
                         
-                        st.success(f"User {name} ({role_name}) created successfully.")
+                        st.toast(f"User {name} ({role_name}) created successfully.", icon="👤")
                         
     with tab2:
         st.subheader("User Directory")
