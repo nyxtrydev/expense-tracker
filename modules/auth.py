@@ -17,43 +17,42 @@ def login_user(db, email, password):
         return True, user
     return False, "Invalid email or password."
 
-def get_manager():
-    if "cookie_manager" not in st.session_state:
-        st.session_state.cookie_manager = stc.CookieManager(key="cookie_manager_init")
-    return st.session_state.cookie_manager
-
 def init_auth_state(db=None):
-    cookie_manager = get_manager()
+    # Call the component EXACTLY ONCE at the start of the app's pass
+    # We store it in session state just to have a handle to it in other functions
+    st.session_state.cookie_manager = stc.CookieManager(key="cookie_manager_singleton")
+    manager = st.session_state.cookie_manager
     
     if "authenticated" not in st.session_state:
         st.session_state.authenticated = False
-    if "user_id" not in st.session_state:
-        st.session_state.user_id = None
-    if "user_name" not in st.session_state:
-        st.session_state.user_name = None
-    if "role" not in st.session_state:
-        st.session_state.role = None
-    if "department_id" not in st.session_state:
-        st.session_state.department_id = None
+    
+    if "logout_performed" not in st.session_state:
+        st.session_state.logout_performed = False
+    
+    for key in ["user_id", "user_name", "role", "department_id"]:
+        if key not in st.session_state:
+            st.session_state[key] = None
 
-    # Persistent Session Check
-    if not st.session_state.authenticated and db:
-        session_cookie = cookie_manager.get("expense_tracker_session")
-        if session_cookie:
-            # For simplicity, session_cookie stores the email. 
-            # In production, this should be a secure hashed token.
-            user = db.query(User).filter(User.email == session_cookie).first()
-            if user and user.status == "active":
-                st.session_state.authenticated = True
-                st.session_state.user_id = user.id
-                st.session_state.user_name = user.name
-                st.session_state.role = user.role.role_name
-                st.session_state.department_id = user.department_id
-                # No need to rerun here, st.session_state is updated for the current pass
+    # Persistent Session Check: Skip if user just logged out
+    if not st.session_state.authenticated and not st.session_state.logout_performed and db:
+        with st.spinner("Restoring session..."):
+            cookies = manager.get_all()
+            if cookies:
+                session_cookie = cookies.get("expense_tracker_session")
+                if session_cookie:
+                    user = db.query(User).filter(User.email == session_cookie).first()
+                    if user and user.status == "active":
+                        st.session_state.authenticated = True
+                        st.session_state.user_id = user.id
+                        st.session_state.user_name = user.name
+                        st.session_state.role = user.role.role_name
+                        st.session_state.department_id = user.department_id
+                        st.rerun()
 
 def logout():
-    cookie_manager = get_manager()
-    cookie_manager.delete("expense_tracker_session")
+    st.session_state.logout_performed = True
+    if "cookie_manager" in st.session_state:
+        st.session_state.cookie_manager.delete("expense_tracker_session")
     st.session_state.authenticated = False
     st.session_state.user_id = None
     st.session_state.user_name = None
@@ -64,7 +63,12 @@ def logout():
 def authenticate_ui(db):
     st.title("Expense Tracker")
     st.subheader("Login")
-    cookie_manager = get_manager()
+    
+    # We do NOT call get_manager() here to avoid duplicate keys.
+    # We assume init_auth_state was called already.
+    if "cookie_manager" not in st.session_state:
+         st.session_state.cookie_manager = stc.CookieManager(key="cookie_manager_singleton")
+    cookie_manager = st.session_state.cookie_manager
     
     with st.form("login_form"):
         email = st.text_input("Email")
@@ -75,13 +79,14 @@ def authenticate_ui(db):
             success, result = login_user(db, email, password)
             if success:
                 st.session_state.authenticated = True
+                st.session_state.logout_performed = False
                 st.session_state.user_id = result.id
                 st.session_state.user_name = result.name
                 st.session_state.role = result.role.role_name
                 st.session_state.department_id = result.department_id
                 
-                # Set persistence cookie (lasts 7 days)
-                cookie_manager.set("expense_tracker_session", email, expires_at=None)
+                # Set persistence cookie
+                cookie_manager.set("expense_tracker_session", email)
                 
                 # Setup AuditLog for login action
                 from database.models import AuditLog
